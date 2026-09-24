@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, MessageCircle, Package, ShieldCheck, Truck } from "lucide-react";
+import { BadgeCheck, ChevronRight, MessageCircle, Package, ShieldCheck, Truck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { AddToCart } from "@/components/store/add-to-cart";
 import { ProductCard } from "@/components/store/product-card";
@@ -185,10 +185,11 @@ export default async function ProdutoPage(props: PageProps<"/produto/[slug]">) {
             }))}
           />
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+          <div className="mt-6 grid grid-cols-2 gap-3">
             {[
               { icon: Truck, text: "Entrega rápida" },
-              { icon: ShieldCheck, text: "Produto original" },
+              { icon: BadgeCheck, text: "Produto original" },
+              { icon: ShieldCheck, text: "Garantia de 24h" },
               { icon: MessageCircle, text: "Suporte no zap" },
             ].map(({ icon: Icon, text }) => (
               <div

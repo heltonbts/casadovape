@@ -78,7 +78,7 @@ export function SiteFooter({
           <p className="mt-3 text-sm text-white/50">
             Pix, dinheiro ou cartão na entrega. O pedido é confirmado pelo WhatsApp.
           </p>
-          <p className="mt-3 text-sm text-accent-300">Frete grátis em Aracati</p>
+          <p className="mt-3 text-sm text-accent-300">Frete grátis em Aracati · Garantia de 24h</p>
         </div>
       </div>
 

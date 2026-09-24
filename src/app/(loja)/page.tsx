@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Sparkles, Truck, Zap } from "lucide-react";
+import { ArrowRight, BadgeCheck, ShieldCheck, Sparkles, Truck, Zap } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { ProductCard } from "@/components/store/product-card";
 import { getAllProducts, getBanners, getCategories, type ProductCardData } from "@/lib/catalog";
@@ -45,10 +45,11 @@ export default async function HomePage() {
             </ButtonLink>
           </div>
 
-          <dl className="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-white/8 pt-6">
+          <dl className="mt-10 grid max-w-xl grid-cols-2 sm:grid-cols-4 gap-4 border-t border-white/8 pt-6">
             {[
               { icon: Truck, label: "Entrega", value: "Aracati" },
               { icon: BadgeCheck, label: "Produtos", value: "Originais" },
+              { icon: ShieldCheck, label: "Garantia", value: "24 horas" },
               { icon: Zap, label: "Pagamento", value: "Pix na hora" },
             ].map(({ icon: Icon, label, value }) => (
               <div key={label}>
