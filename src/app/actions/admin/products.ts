@@ -70,8 +70,8 @@ export async function saveProductAction(input: ProductInput): Promise<SaveResult
   }
 
   if (data.isCombo) {
-    if (data.comboItems.length < 2) {
-      return { ok: false, error: "Um combo precisa de pelo menos 2 produtos dentro" };
+    if (data.comboItems.reduce((sum, i) => sum + i.quantity, 0) < 2) {
+      return { ok: false, error: "Um combo precisa de pelo menos 2 unidades dentro" };
     }
     const ids = data.comboItems.map((i) => i.variantId);
     if (new Set(ids).size !== ids.length) {

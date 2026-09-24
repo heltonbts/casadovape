@@ -75,7 +75,7 @@ export function ProductCard({ product, priority }: { product: ProductCardData; p
           <span className="text-lg font-bold text-white">{brl(product.priceCents)}</span>
           {product.isCombo ? (
             <p className="mt-0.5 text-[11px] text-white/40">
-              {product.comboItems.length} produtos juntos
+              {product.comboItems.reduce((sum, i) => sum + i.quantity, 0)} unidades juntas
             </p>
           ) : (
             product.variants.length > 1 && (

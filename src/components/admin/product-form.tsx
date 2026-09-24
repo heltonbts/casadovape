@@ -350,9 +350,9 @@ export function ProductForm({
                 ))}
               </div>
 
-              {chosenCombo.length < 2 ? (
+              {chosenCombo.reduce((sum, row) => sum + row.quantity, 0) < 2 ? (
                 <p className="mt-3 text-xs text-amber-300/80">
-                  Escolha pelo menos 2 produtos para o combo valer.
+                  Escolha pelo menos 2 unidades — do mesmo produto ou de produtos diferentes.
                 </p>
               ) : (
                 <dl className="mt-4 space-y-1.5 rounded-xl border border-white/8 bg-white/[0.02] p-4 text-sm">
