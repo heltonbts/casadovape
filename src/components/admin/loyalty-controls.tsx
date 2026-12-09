@@ -12,6 +12,7 @@ import {
   revokeVoucherAction,
   type LoyaltyActionResult,
 } from "@/app/actions/admin/loyalty";
+import { VOUCHER_LABEL } from "@/lib/loyalty";
 
 function useLoyaltyAction() {
   const router = useRouter();
@@ -29,7 +30,7 @@ function useLoyaltyAction() {
   return { pending, run };
 }
 
-/** Troca os selos de um cartão completo por um voucher de 100%. */
+/** Troca os selos de um cartão completo por um voucher de R$ 100. */
 export function IssueVoucherButton({ customerId }: { customerId: string }) {
   const { pending, run } = useLoyaltyAction();
   return (
@@ -38,7 +39,7 @@ export function IssueVoucherButton({ customerId }: { customerId: string }) {
       variant="accent"
       size="sm"
       disabled={pending}
-      onClick={() => run(() => issueVoucherAction(customerId), "Voucher de 100% liberado")}
+      onClick={() => run(() => issueVoucherAction(customerId), `Voucher de ${VOUCHER_LABEL} liberado`)}
     >
       {pending ? <Loader2 size={14} className="animate-spin" /> : <Gift size={14} />}
       Liberar voucher
@@ -62,7 +63,7 @@ export function RevokeVoucherButton({ rewardId }: { rewardId: string }) {
   );
 }
 
-/** Paga o pedido inteiro com o voucher do cliente. */
+/** Abate o voucher do cliente do valor do pedido. */
 export function ApplyVoucherButton({ orderId }: { orderId: string }) {
   const { pending, run } = useLoyaltyAction();
   return (
@@ -71,7 +72,7 @@ export function ApplyVoucherButton({ orderId }: { orderId: string }) {
       variant="accent"
       size="sm"
       disabled={pending}
-      onClick={() => run(() => applyVoucherAction(orderId), "Voucher aplicado: pedido por conta da loja")}
+      onClick={() => run(() => applyVoucherAction(orderId), `Voucher de ${VOUCHER_LABEL} aplicado no pedido`)}
     >
       {pending ? <Loader2 size={14} className="animate-spin" /> : <Gift size={14} />}
       Usar voucher neste pedido
@@ -79,7 +80,7 @@ export function ApplyVoucherButton({ orderId }: { orderId: string }) {
   );
 }
 
-/** Tira o voucher do pedido e devolve o valor dos itens. */
+/** Tira o voucher do pedido e devolve o valor que ele tinha abatido. */
 export function RemoveVoucherButton({ orderId }: { orderId: string }) {
   const { pending, run } = useLoyaltyAction();
   return (

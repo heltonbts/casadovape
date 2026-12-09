@@ -6,7 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { LoyaltyStamps } from "@/components/store/loyalty-stamps";
 import { useLoyaltyCard } from "@/components/store/use-loyalty-card";
 import { useSavedCustomer } from "@/lib/customer-store";
-import { LOYALTY_GOAL } from "@/lib/loyalty";
+import { LOYALTY_GOAL, VOUCHER_LABEL } from "@/lib/loyalty";
 import { maskPhoneInput } from "@/lib/utils";
 
 /** Consulta do cartão pelo WhatsApp, já preenchido com o número salvo. */
@@ -45,17 +45,17 @@ export function LoyaltyLookup() {
             "Digite seu WhatsApp para ver seus selos."
           ) : card.vouchers > 0 ? (
             <strong className="text-emerald-300">
-              Você tem {card.vouchers > 1 ? `${card.vouchers} vouchers` : "1 voucher"} de 100%
-              liberado! Marque “usar meu voucher” ao finalizar o próximo pedido.
+              Você tem {card.vouchers > 1 ? `${card.vouchers} vouchers` : "1 voucher"} de{" "}
+              {VOUCHER_LABEL} liberado! Marque “usar meu voucher” ao finalizar o próximo pedido.
             </strong>
           ) : card.ready ? (
             <strong className="text-accent-300">
-              Cartão completo! Fale com a gente no WhatsApp para liberar seu voucher de 100%.
+              Cartão completo! Fale com a gente no WhatsApp para liberar seu voucher de {VOUCHER_LABEL}.
             </strong>
           ) : card.stamps === 0 ? (
             "Ainda sem selos neste número. Seu primeiro pedido confirmado já conta."
           ) : (
-            `Faltam ${card.goal - card.stamps} ${card.goal - card.stamps === 1 ? "selo" : "selos"} para o seu voucher de 100%.`
+            `Faltam ${card.goal - card.stamps} ${card.goal - card.stamps === 1 ? "selo" : "selos"} para o seu voucher de ${VOUCHER_LABEL}.`
           )}
         </p>
       </div>

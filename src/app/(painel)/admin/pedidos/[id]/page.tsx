@@ -13,7 +13,7 @@ import { ApplyVoucherButton, RemoveVoucherButton } from "@/components/admin/loya
 import { LoyaltyStamps } from "@/components/store/loyalty-stamps";
 import { getLoyaltyCard } from "@/lib/customers";
 import { db } from "@/lib/db";
-import { CONFIRMED_STATUSES } from "@/lib/loyalty";
+import { CONFIRMED_STATUSES, VOUCHER_LABEL } from "@/lib/loyalty";
 import { getSettings } from "@/lib/settings";
 import { buildOrderMessage, formatAddress, PAYMENT_LABELS } from "@/lib/order-message";
 import { ORDER_STATUS } from "@/lib/order-labels";
@@ -234,7 +234,7 @@ export default async function PedidoAdminPage(props: PageProps<"/admin/pedidos/[
               {order.reward ? (
                 <div className="mt-4 rounded-xl border border-emerald-400/25 bg-emerald-400/5 p-3.5">
                   <p className="text-sm text-emerald-200">
-                    Este pedido foi pago com o voucher de 100% do cartão.
+                    Este pedido usou o voucher de {VOUCHER_LABEL} do cartão.
                   </p>
                   <div className="mt-3">
                     <RemoveVoucherButton orderId={order.id} />
@@ -244,8 +244,8 @@ export default async function PedidoAdminPage(props: PageProps<"/admin/pedidos/[
                 <div className="mt-4 rounded-xl border border-emerald-400/25 bg-emerald-400/5 p-3.5">
                   <p className="text-sm text-emerald-200">
                     O cliente tem{" "}
-                    {card.vouchers > 1 ? `${card.vouchers} vouchers` : "1 voucher"} de 100%
-                    liberado. Usar zera o valor dos itens deste pedido.
+                    {card.vouchers > 1 ? `${card.vouchers} vouchers` : "1 voucher"} de{" "}
+                    {VOUCHER_LABEL} liberado. Usar abate {VOUCHER_LABEL} do valor deste pedido.
                   </p>
                   <div className="mt-3">
                     <ApplyVoucherButton orderId={order.id} />
@@ -260,7 +260,10 @@ export default async function PedidoAdminPage(props: PageProps<"/admin/pedidos/[
                 </p>
               ) : (
                 <p className="mt-3 text-xs text-white/40">
-                  O selo deste pedido entra quando ele é confirmado.
+                  {(() => {
+                    const units = order.items.reduce((sum, i) => sum + i.quantity, 0);
+                    return `Este pedido vale ${units} ${units === 1 ? "selo" : "selos"} quando for confirmado.`;
+                  })()}
                 </p>
               )}
             </section>

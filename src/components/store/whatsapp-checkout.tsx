@@ -9,6 +9,7 @@ import { LoyaltyStamps } from "@/components/store/loyalty-stamps";
 import { useLoyaltyCard } from "@/components/store/use-loyalty-card";
 import { createWhatsappOrder } from "@/app/actions/checkout";
 import { useSavedCustomer } from "@/lib/customer-store";
+import { VOUCHER_LABEL } from "@/lib/loyalty";
 import { cartSubtotal, useCart } from "@/lib/cart";
 import { buildCartMessage } from "@/lib/order-message";
 import { brl, maskPhoneInput, normalizePhone, whatsappLink } from "@/lib/utils";
@@ -205,6 +206,7 @@ export function WhatsappCheckout({
 
         <CheckoutLoyalty
           loyalty={loyalty}
+          units={items.reduce((sum, i) => sum + i.quantity, 0)}
           useVoucher={useVoucher}
           onUseVoucherChange={setVoucherChecked}
         />
@@ -238,10 +240,13 @@ export function WhatsappCheckout({
  */
 function CheckoutLoyalty({
   loyalty,
+  units,
   useVoucher,
   onUseVoucherChange,
 }: {
   loyalty: ReturnType<typeof useLoyaltyCard>;
+  /** Produtos no carrinho: cada um vale um selo. */
+  units: number;
   useVoucher: boolean;
   onUseVoucherChange: (value: boolean) => void;
 }) {
@@ -257,20 +262,20 @@ function CheckoutLoyalty({
         )}
         <p className="text-xs leading-relaxed text-white/60">
           <strong className="text-accent-300">Seu WhatsApp é o seu cartão fidelidade.</strong> Cada
-          pedido confirmado vale 1 selo; com 10 selos você ganha um voucher de 100% em um pedido.
+          produto comprado vale 1 selo; com 10 selos você ganha um voucher de {VOUCHER_LABEL}.
         </p>
       </div>
     );
   }
 
-  const remaining = card.goal - card.stamps - 1;
+  const remaining = card.goal - card.stamps - units;
   const message = useVoucher
-    ? "Pedido pago com o voucher não soma selo."
+    ? "Pedido com voucher não soma selo."
     : card.ready
-      ? "Seu cartão está completo! A loja libera seu voucher de 100% — é só falar com a gente."
+      ? `Seu cartão está completo! A loja libera seu voucher de ${VOUCHER_LABEL} — é só falar com a gente.`
       : remaining <= 0
-        ? "Com este pedido seu cartão fica completo e você ganha um voucher de 100%."
-        : `Este pedido vale mais 1 selo quando for confirmado. Depois dele, faltam ${remaining}.`;
+        ? `Com este pedido seu cartão fica completo e você ganha um voucher de ${VOUCHER_LABEL}.`
+        : `Este pedido vale mais ${units === 1 ? "1 selo" : `${units} selos`} quando for confirmado. Depois dele, faltam ${remaining}.`;
 
   return (
     <div className="mt-4 rounded-xl border border-accent-400/20 bg-accent-400/5 p-4">
@@ -285,7 +290,7 @@ function CheckoutLoyalty({
       <LoyaltyStamps
         stamps={card.stamps}
         goal={card.goal}
-        highlightNext={!useVoucher && !card.ready}
+        adding={useVoucher || card.ready ? 0 : units}
         className="max-w-xs"
       />
       <p className="mt-3 text-xs leading-relaxed text-white/60">{message}</p>
@@ -299,7 +304,7 @@ function CheckoutLoyalty({
             onChange={(e) => onUseVoucherChange(e.target.checked)}
           />
           <span>
-            Usar meu voucher de 100% neste pedido
+            Usar meu voucher de {VOUCHER_LABEL} neste pedido
             <span className="block text-xs text-emerald-200/60">
               {card.vouchers > 1
                 ? `Você tem ${card.vouchers} vouchers liberados.`

@@ -1,10 +1,10 @@
 import { Gift, MessageCircle, Stamp } from "lucide-react";
 import { LoyaltyLookup } from "@/components/store/loyalty-lookup";
-import { LOYALTY_GOAL } from "@/lib/loyalty";
+import { LOYALTY_GOAL, VOUCHER_LABEL } from "@/lib/loyalty";
 
 export const metadata = {
   title: "Cartão fidelidade",
-  description: `A cada pedido, um selo. Com ${LOYALTY_GOAL} selos, você ganha um voucher de 100%.`,
+  description: `A cada produto, um selo. Com ${LOYALTY_GOAL} selos, você ganha um voucher de ${VOUCHER_LABEL}.`,
 };
 
 const STEPS = [
@@ -15,13 +15,13 @@ const STEPS = [
   },
   {
     icon: Stamp,
-    title: "Ganhe um selo por pedido",
-    text: "O selo entra quando a loja confirma o pedido.",
+    title: "Ganhe um selo por produto",
+    text: "Cada produto do pedido vale um selo. Eles entram quando a loja confirma o pedido.",
   },
   {
     icon: Gift,
-    title: `${LOYALTY_GOAL} selos = voucher de 100%`,
-    text: "Cartão completo, a loja libera seu voucher para usar em um pedido.",
+    title: `${LOYALTY_GOAL} selos = voucher de ${VOUCHER_LABEL}`,
+    text: `Cartão completo, a loja libera ${VOUCHER_LABEL} de desconto para usar em um pedido.`,
   },
 ];
 
@@ -32,7 +32,7 @@ export default function FidelidadePage() {
         <Gift size={13} /> Cartão fidelidade
       </span>
       <h1 className="mt-4 text-3xl font-black tracking-tight text-white sm:text-4xl">
-        A cada pedido, um selo. Com {LOYALTY_GOAL}, o próximo é por nossa conta.
+        A cada produto, um selo. Com {LOYALTY_GOAL}, você ganha {VOUCHER_LABEL}.
       </h1>
       <p className="mt-3 max-w-xl text-white/55">
         Seu número de WhatsApp é o seu cartão. Coloque ele ao finalizar o pedido e os selos vão

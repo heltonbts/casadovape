@@ -2,7 +2,7 @@ import "dotenv/config";
 import { createWhatsappOrder, lookupLoyaltyCard } from "@/app/actions/checkout";
 import { getCustomerProfile, getLoyaltyCard, listCustomers } from "@/lib/customers";
 import { db } from "@/lib/db";
-import { LOYALTY_GOAL } from "@/lib/loyalty";
+import { LOYALTY_GOAL, LOYALTY_VOUCHER_CENTS } from "@/lib/loyalty";
 import { setOrderStatus } from "@/lib/stock";
 import {
   applyVoucher,
@@ -61,8 +61,11 @@ async function main() {
     return db.order.findUniqueOrThrow({ where: { id: result.orderId } });
   };
 
-  /** Pedido já entregue, sem itens: vale selo sem mexer em estoque. */
-  const deliveredOrders = async (count: number, totalCents: number) => {
+  /**
+   * Pedidos já entregues com `units` unidades de um item solto (sem variante):
+   * valem selo sem mexer em estoque.
+   */
+  const deliveredOrders = async (count: number, totalCents: number, units = 1) => {
     for (let i = 0; i < count; i++) {
       const created = await db.order.create({
         data: {
@@ -72,6 +75,15 @@ async function main() {
           status: "DELIVERED",
           subtotalCents: totalCents,
           totalCents,
+          items: {
+            create: {
+              productName: "Teste",
+              variantName: "Padrão",
+              unitCents: Math.round(totalCents / units),
+              quantity: units,
+              totalCents,
+            },
+          },
         },
       });
       orderIds.push(created.id);
@@ -101,14 +113,19 @@ async function main() {
     await setOrderStatus(second.id, "DELIVERED", admin.id);
     check((await getLoyaltyCard(customerId!)).stamps === 2, "pedido confirmado vale selo");
 
-    await deliveredOrders(LOYALTY_GOAL - 2, 5000);
+    await deliveredOrders(1, 5000, 3);
+    check((await getLoyaltyCard(customerId!)).stamps === 5, "pedido com 3 produtos vale 3 selos");
+
+    await deliveredOrders(LOYALTY_GOAL - 5, 5000);
+    const confirmedOrders = 2 + 1 + (LOYALTY_GOAL - 5);
     let card = await getLoyaltyCard(customerId!);
-    check(card.stamps === LOYALTY_GOAL && card.ready, `${LOYALTY_GOAL} pedidos completam o cartão`);
+    check(card.stamps === LOYALTY_GOAL && card.ready, `${LOYALTY_GOAL} produtos completam o cartão`);
     check((await lookupLoyaltyCard(typed)).ready, "a loja enxerga o cartão completo pelo número");
 
-    const expectedSpent = first.totalCents + second.totalCents + (LOYALTY_GOAL - 2) * 5000;
+    const expectedSpent = first.totalCents + second.totalCents + (1 + LOYALTY_GOAL - 5) * 5000;
     const row = (await listCustomers()).find((c) => c.id === customerId);
-    check(row?.orders === LOYALTY_GOAL, "lista conta os pedidos confirmados");
+    check(row?.orders === confirmedOrders, "lista conta os pedidos confirmados");
+    check(row?.card.stamps === LOYALTY_GOAL, "lista conta os selos por produto");
     check(row?.spentCents === expectedSpent, `LTV na lista soma os confirmados (${row?.spentCents})`);
     check(row?.card.ready, "lista marca o cartão como completo");
     check(row?.lastOrderAt, "lista traz o último pedido");
@@ -128,8 +145,9 @@ async function main() {
 
     await applyVoucher(third.id);
     let paid = await db.order.findUniqueOrThrow({ where: { id: third.id } });
-    check(paid.totalCents === paid.shippingCents, "voucher zera o valor dos itens");
-    check(paid.discountCents === paid.subtotalCents, "o desconto do voucher é o subtotal");
+    const voucherCents = Math.min(third.totalCents, LOYALTY_VOUCHER_CENTS);
+    check(paid.discountCents === voucherCents, `voucher abate até R$ 100 (${paid.discountCents})`);
+    check(paid.totalCents === third.totalCents - voucherCents, "cliente paga só a diferença");
     await rejects(applyVoucher(third.id), "não aplica dois vouchers no mesmo pedido");
     check((await getLoyaltyCard(customerId!)).vouchers === 0, "voucher aplicado sai do saldo");
 
@@ -137,17 +155,52 @@ async function main() {
     card = await getLoyaltyCard(customerId!);
     check(card.stamps === 0, "pedido pago com voucher não vale selo");
     const profile = await getCustomerProfile(customerId!);
-    check(profile?.metrics.spentCents === expectedSpent, "pedido do voucher não soma no LTV");
-    check(profile?.metrics.orders === LOYALTY_GOAL + 1, "ficha conta o pedido do voucher como pedido");
+    check(
+      profile?.metrics.spentCents === expectedSpent + paid.totalCents,
+      "no LTV entra só o que o cliente pagou no pedido do voucher",
+    );
+    check(profile?.metrics.orders === confirmedOrders + 1, "ficha conta o pedido do voucher como pedido");
+    check(profile?.card.stamps === 0, "ficha mostra o mesmo saldo de selos");
 
     await setOrderStatus(third.id, "CANCELED", admin.id);
     await releaseOrderVoucher(third.id);
     paid = await db.order.findUniqueOrThrow({ where: { id: third.id } });
     card = await getLoyaltyCard(customerId!);
     check(card.vouchers === 1, "cancelar o pedido devolve o voucher");
-    check(paid.totalCents === paid.subtotalCents && paid.discountCents === 0, "e desfaz o desconto");
+    check(paid.totalCents === third.totalCents && paid.discountCents === 0, "e desfaz o desconto");
 
-    await deliveredOrders(LOYALTY_GOAL, 3000);
+    const pendingOrder = async (totalCents: number) => {
+      const created = await db.order.create({
+        data: {
+          customerId,
+          customerName: "Teste Fidelidade",
+          customerPhone: local,
+          subtotalCents: totalCents,
+          totalCents,
+        },
+      });
+      orderIds.push(created.id);
+      return created.id;
+    };
+
+    const big = await pendingOrder(25_000);
+    await applyVoucher(big);
+    let bigOrder = await db.order.findUniqueOrThrow({ where: { id: big } });
+    check(bigOrder.totalCents === 15_000, "pedido de R$ 250 fica R$ 150 com o voucher");
+    await releaseOrderVoucher(big);
+    bigOrder = await db.order.findUniqueOrThrow({ where: { id: big } });
+    check(bigOrder.totalCents === 25_000, "tirar o voucher devolve os R$ 100");
+
+    const small = await pendingOrder(6_000);
+    await applyVoucher(small);
+    const smallOrder = await db.order.findUniqueOrThrow({ where: { id: small } });
+    check(
+      smallOrder.totalCents === 0 && smallOrder.discountCents === 6_000,
+      "pedido menor que R$ 100 zera, sem ficar negativo",
+    );
+    await releaseOrderVoucher(small);
+
+    await deliveredOrders(1, 3000, LOYALTY_GOAL);
     const race = await Promise.allSettled([
       issueVoucher(customerId!, admin.id),
       issueVoucher(customerId!, admin.id),

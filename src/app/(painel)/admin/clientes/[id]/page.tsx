@@ -7,6 +7,7 @@ import { EmptyState, StatCard, TableWrap, Td, Th } from "@/components/admin/ui";
 import { IssueVoucherButton, RevokeVoucherButton } from "@/components/admin/loyalty-controls";
 import { LoyaltyStamps } from "@/components/store/loyalty-stamps";
 import { daysSince, getCustomerProfile } from "@/lib/customers";
+import { VOUCHER_LABEL } from "@/lib/loyalty";
 import { ORDER_STATUS } from "@/lib/order-labels";
 import { getSettings } from "@/lib/settings";
 import { brl, daysAgoLabel, formatDate, formatDay, formatPhone, whatsappLink } from "@/lib/utils";
@@ -27,7 +28,7 @@ export default async function ClienteAdminPage(props: PageProps<"/admin/clientes
   const { customer, card, metrics, orders, rewards, topProducts } = profile;
   const firstName = customer.name.split(" ")[0];
   const hello = `Olá, ${firstName}! Aqui é da ${settings.storeName}.`;
-  const voucherMessage = `Olá, ${firstName}! Seu cartão fidelidade da ${settings.storeName} completou ${card.goal} selos e seu voucher de 100% está liberado. É só marcar "usar meu voucher" no próximo pedido pelo site.`;
+  const voucherMessage = `Olá, ${firstName}! Seu cartão fidelidade da ${settings.storeName} completou ${card.goal} selos e seu voucher de ${VOUCHER_LABEL} está liberado. É só marcar "usar meu voucher" no próximo pedido pelo site.`;
 
   return (
     <>
@@ -155,7 +156,7 @@ export default async function ClienteAdminPage(props: PageProps<"/admin/clientes
                   {card.stamps > card.goal
                     ? `Cartão completo (+${card.stamps - card.goal} selos sobrando).`
                     : "Cartão completo."}{" "}
-                  Libere o voucher de 100% e avise o cliente.
+                  Libere o voucher de {VOUCHER_LABEL} e avise o cliente.
                 </p>
                 <div className="mt-3">
                   <IssueVoucherButton customerId={customer.id} />
@@ -164,7 +165,7 @@ export default async function ClienteAdminPage(props: PageProps<"/admin/clientes
             ) : (
               <p className="mt-4 text-sm text-white/45">
                 Faltam {card.goal - card.stamps} {card.goal - card.stamps === 1 ? "selo" : "selos"}.
-                Cada pedido confirmado vale um; pedido pago com voucher não conta.
+                Cada produto de pedido confirmado vale um; pedido com voucher não conta.
               </p>
             )}
 
@@ -174,7 +175,7 @@ export default async function ClienteAdminPage(props: PageProps<"/admin/clientes
                   <li key={reward.id} className="flex items-center justify-between gap-3 py-2.5">
                     <span>
                       <span className="block text-white/80">
-                        Voucher 100% · {formatDay(reward.createdAt)}
+                        Voucher {VOUCHER_LABEL} · {formatDay(reward.createdAt)}
                       </span>
                       <span className="text-xs text-white/35">
                         {reward.issuedBy ? `Liberado por ${reward.issuedBy.name}` : "Liberado"}

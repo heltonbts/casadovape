@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Gift, X } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { LoyaltyStamps } from "@/components/store/loyalty-stamps";
-import { LOYALTY_GOAL } from "@/lib/loyalty";
+import { LOYALTY_GOAL, VOUCHER_LABEL } from "@/lib/loyalty";
 
 const SEEN_KEY = "cdv-loyalty-popup";
 const AGE_KEY = "cdv-age-ok";
@@ -90,16 +90,17 @@ export function LoyaltyPopup({ waitForAgeGate }: { waitForAgeGate: boolean }) {
             <Gift size={24} />
           </span>
           <h2 id="loyalty-popup-title" className="mt-4 text-2xl font-black leading-tight text-white">
-            Cartão fidelidade: {LOYALTY_GOAL} pedidos e o próximo é por nossa conta
+            Cartão fidelidade: {LOYALTY_GOAL} produtos e você ganha {VOUCHER_LABEL}
           </h2>
-          <LoyaltyStamps stamps={0} goal={LOYALTY_GOAL} highlightNext className="mt-5 max-w-xs" />
+          <LoyaltyStamps stamps={0} goal={LOYALTY_GOAL} adding={1} className="mt-5 max-w-xs" />
         </div>
 
         <div className="p-6 pt-5">
           <p className="text-sm leading-relaxed text-white/65">
             Coloque seu <strong className="text-white">WhatsApp</strong> ao finalizar o pedido: é
-            ele que conta os seus selos. Cada pedido confirmado vale 1 selo e, com {LOYALTY_GOAL},
-            você ganha um <strong className="text-accent-300">voucher de 100%</strong> em um pedido.
+            ele que conta os seus selos. Cada produto comprado vale 1 selo e, com {LOYALTY_GOAL},
+            você ganha um <strong className="text-accent-300">voucher de {VOUCHER_LABEL}</strong> para
+            usar em um pedido.
           </p>
           <div className="mt-5 grid gap-2 sm:grid-cols-2">
             <Button type="button" onClick={dismiss} autoFocus>

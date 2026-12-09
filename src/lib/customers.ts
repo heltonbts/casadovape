@@ -9,7 +9,7 @@ import type { OrderStatus } from "@/generated/prisma/enums";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Basta o `order` e o `loyaltyReward`: serve tanto o `db` quanto uma transação. */
-type Reader = Pick<typeof db, "order" | "loyaltyReward">;
+type Reader = Pick<typeof db, "orderItem" | "loyaltyReward">;
 
 /** Os status confirmados como literais de SQL (são constantes, não entrada do usuário). */
 const CONFIRMED_SQL = Prisma.raw(CONFIRMED_STATUSES.map((s) => `'${s}'`).join(", "));
@@ -20,13 +20,15 @@ export function daysSince(date: Date, now = Date.now()) {
 }
 
 /**
- * Cartão de um cliente. Selos ganhos = pedidos confirmados que não foram pagos
- * com voucher; selos trocados = soma dos vouchers já liberados.
+ * Cartão de um cliente. Selos ganhos = unidades compradas em pedidos
+ * confirmados que não usaram voucher; selos trocados = soma dos vouchers já
+ * liberados.
  */
 export async function getLoyaltyCard(customerId: string, client: Reader = db): Promise<LoyaltyCard> {
-  const [earned, rewards] = await Promise.all([
-    client.order.count({
-      where: { customerId, status: { in: CONFIRMED_STATUSES }, reward: { is: null } },
+  const [items, rewards] = await Promise.all([
+    client.orderItem.aggregate({
+      where: { order: { customerId, status: { in: CONFIRMED_STATUSES }, reward: { is: null } } },
+      _sum: { quantity: true },
     }),
     client.loyaltyReward.findMany({
       where: { customerId },
@@ -34,7 +36,7 @@ export async function getLoyaltyCard(customerId: string, client: Reader = db): P
     }),
   ]);
   return loyaltyCard(
-    earned,
+    items._sum.quantity ?? 0,
     rewards.reduce((sum, r) => sum + r.stamps, 0),
     rewards.filter((r) => !r.redeemedAt).length,
   );
@@ -98,7 +100,12 @@ export async function listCustomers(): Promise<CustomerRow[]> {
       COUNT(o.id) FILTER (WHERE o.status IN (${CONFIRMED_SQL}))::int AS "orders",
       COUNT(o.id) FILTER (WHERE o.status = 'PENDING')::int AS "pending",
       COALESCE(SUM(o."totalCents") FILTER (WHERE o.status IN (${CONFIRMED_SQL})), 0)::int AS "spentCents",
-      COUNT(o.id) FILTER (WHERE o.status IN (${CONFIRMED_SQL}) AND r.id IS NULL)::int AS "earned",
+      COALESCE((
+        SELECT SUM(i.quantity) FROM "OrderItem" i
+        JOIN "Order" so ON so.id = i."orderId"
+        WHERE so."customerId" = c.id AND so.status IN (${CONFIRMED_SQL})
+          AND NOT EXISTS (SELECT 1 FROM "LoyaltyReward" sr WHERE sr."orderId" = so.id)
+      ), 0)::int AS "earned",
       MIN(o."createdAt") FILTER (WHERE o.status IN (${CONFIRMED_SQL})) AS "firstOrderAt",
       MAX(o."createdAt") FILTER (WHERE o.status <> 'CANCELED') AS "lastOrderAt",
       COALESCE((SELECT SUM(lr.stamps) FROM "LoyaltyReward" lr WHERE lr."customerId" = c.id), 0)::int AS "traded",
@@ -106,7 +113,6 @@ export async function listCustomers(): Promise<CustomerRow[]> {
         WHERE lr."customerId" = c.id AND lr."redeemedAt" IS NULL)::int AS "vouchers"
     FROM "Customer" c
     LEFT JOIN "Order" o ON o."customerId" = c.id
-    LEFT JOIN "LoyaltyReward" r ON r."orderId" = o.id
     GROUP BY c.id
   `;
 
@@ -171,7 +177,9 @@ export const getCustomerProfile = cache(async (id: string) => {
     orders: customer.orders,
     rewards: customer.rewards,
     card: loyaltyCard(
-      confirmed.filter((o) => !o.reward).length,
+      confirmed
+        .filter((o) => !o.reward)
+        .reduce((sum, o) => sum + o.items.reduce((units, i) => units + i.quantity, 0), 0),
       customer.rewards.reduce((sum, r) => sum + r.stamps, 0),
       customer.rewards.filter((r) => !r.redeemedAt).length,
     ),

@@ -4,7 +4,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { ProductCard } from "@/components/store/product-card";
 import { getAllProducts, getBanners, getCategories, type ProductCardData } from "@/lib/catalog";
 import { getHomeCollections } from "@/lib/collections";
-import { LOYALTY_GOAL } from "@/lib/loyalty";
+import { LOYALTY_GOAL, VOUCHER_LABEL } from "@/lib/loyalty";
 import { getSettings } from "@/lib/settings";
 
 export default async function HomePage() {
@@ -127,8 +127,8 @@ export default async function HomePage() {
           <Gift className="text-accent-300" />
           <h2 className="text-xl font-bold text-white">Cartão fidelidade</h2>
           <p className="text-sm text-white/50">
-            Coloque seu WhatsApp ao finalizar: cada pedido vale um selo. Com {LOYALTY_GOAL}, você
-            ganha um voucher de 100%.
+            Coloque seu WhatsApp ao finalizar: cada produto vale um selo. Com {LOYALTY_GOAL}, você
+            ganha um voucher de {VOUCHER_LABEL}.
           </p>
           <span className="text-sm font-medium text-accent-300 group-hover:text-white">
             Ver meu cartão →

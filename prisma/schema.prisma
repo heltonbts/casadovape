@@ -354,8 +354,8 @@ model OrderItem {
 
 // -------------------------------------------------------------- fidelidade
 
-/// Voucher do cartão fidelidade. Cada pedido confirmado vale um selo, e os
-/// selos não são gravados: saem da contagem dos pedidos. O voucher é o que
+/// Voucher do cartão fidelidade. Cada produto de pedido confirmado vale um
+/// selo, e os selos não são gravados: saem da contagem dos itens. O voucher é o que
 /// fica no banco, e só existe quando o dono o libera à mão no painel. O saldo
 /// do cartão é a conta entre os selos ganhos e os já trocados aqui.
 model LoyaltyReward {

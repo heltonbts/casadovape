@@ -1,13 +1,13 @@
 import "server-only";
 import { getLoyaltyCard } from "@/lib/customers";
 import { db } from "@/lib/db";
-import { LOYALTY_GOAL } from "@/lib/loyalty";
+import { LOYALTY_GOAL, LOYALTY_VOUCHER_CENTS } from "@/lib/loyalty";
 
 /** Recusa com motivo para mostrar ao lojista. Qualquer outro erro é falha de banco. */
 export class VoucherError extends Error {}
 
 /**
- * Libera um voucher de 100% para um cartão completo. É o passo manual do
+ * Libera um voucher de R$ 100 para um cartão completo. É o passo manual do
  * programa: troca `LOYALTY_GOAL` selos por um voucher. A transação é
  * serializável para dois cliques seguidos não liberarem dois vouchers com os
  * mesmos selos.
@@ -39,9 +39,10 @@ export async function revokeVoucher(rewardId: string) {
 }
 
 /**
- * Paga o pedido com um voucher do cliente: o desconto cobre os itens e o
- * pedido passa a valer só o frete (hoje, zero). Usa o voucher mais antigo.
- * Retorna o id do cliente.
+ * Abate o voucher do cliente do valor do pedido: até `LOYALTY_VOUCHER_CENTS`,
+ * nunca deixando o pedido negativo. Parte do valor que já está sendo cobrado,
+ * então um ajuste feito antes no painel é respeitado. Usa o voucher mais
+ * antigo. Retorna o id do cliente.
  */
 export async function applyVoucher(orderId: string) {
   const order = await db.order.findUnique({
@@ -50,8 +51,7 @@ export async function applyVoucher(orderId: string) {
       id: true,
       status: true,
       customerId: true,
-      subtotalCents: true,
-      shippingCents: true,
+      totalCents: true,
       reward: { select: { id: true } },
     },
   });
@@ -76,12 +76,15 @@ export async function applyVoucher(orderId: string) {
     });
     if (claimed.count === 0) throw new VoucherError("Esse voucher acabou de ser usado");
 
+    // O desconto do voucher fica em `discountCents`: é dele que sai o valor
+    // a devolver se o voucher for tirado do pedido.
+    const voucherCents = Math.min(order.totalCents, LOYALTY_VOUCHER_CENTS);
     await tx.order.update({
       where: { id: order.id },
       data: {
-        discountCents: order.subtotalCents,
+        discountCents: voucherCents,
         couponCode: "FIDELIDADE",
-        totalCents: order.shippingCents,
+        totalCents: order.totalCents - voucherCents,
       },
     });
   });
@@ -110,7 +113,7 @@ export async function releaseOrderVoucher(orderId: string) {
 
     const order = await tx.order.findUnique({
       where: { id: orderId },
-      select: { subtotalCents: true, shippingCents: true },
+      select: { totalCents: true, discountCents: true },
     });
     if (order) {
       await tx.order.update({
@@ -118,7 +121,7 @@ export async function releaseOrderVoucher(orderId: string) {
         data: {
           discountCents: 0,
           couponCode: null,
-          totalCents: order.subtotalCents + order.shippingCents,
+          totalCents: order.totalCents + order.discountCents,
         },
       });
     }

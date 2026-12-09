@@ -5,17 +5,17 @@ import { cn } from "@/lib/utils";
  * Os selos do cartão fidelidade desenhados como num cartão de papel. Sem
  * estado nem efeito, para servir à loja e ao painel.
  *
- * `highlightNext` marca o selo que o pedido em andamento vai valer.
+ * `adding` marca os selos que o pedido em andamento vai valer.
  */
 export function LoyaltyStamps({
   stamps,
   goal,
-  highlightNext = false,
+  adding = 0,
   className,
 }: {
   stamps: number;
   goal: number;
-  highlightNext?: boolean;
+  adding?: number;
   className?: string;
 }) {
   const filled = Math.min(stamps, goal);
@@ -28,7 +28,7 @@ export function LoyaltyStamps({
     >
       {Array.from({ length: goal }, (_, i) => {
         const done = i < filled;
-        const next = highlightNext && i === filled;
+        const next = i >= filled && i < filled + adding;
         const last = i === goal - 1;
         return (
           <span
