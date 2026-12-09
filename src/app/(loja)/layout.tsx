@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { AgeGate } from "@/components/store/age-gate";
+import { LoyaltyPopup } from "@/components/store/loyalty-popup";
 import { SiteFooter } from "@/components/store/site-footer";
 import { SiteHeader } from "@/components/store/site-header";
 import { getCategories } from "@/lib/catalog";
@@ -34,6 +35,7 @@ export default async function StoreLayout({ children }: LayoutProps<"/">) {
       {settings.ageGateEnabled && (
         <AgeGate storeName={settings.storeName} notice={settings.legalNotice} />
       )}
+      <LoyaltyPopup waitForAgeGate={settings.ageGateEnabled} />
     </>
   );
 }

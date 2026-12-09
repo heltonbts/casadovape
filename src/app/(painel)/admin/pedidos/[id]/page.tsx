@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, MessageCircle } from "lucide-react";
+import { ArrowLeft, Gift, MessageCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -9,7 +9,11 @@ import {
   OrderStatusControls,
   OrderTotalEditor,
 } from "@/components/admin/order-controls";
+import { ApplyVoucherButton, RemoveVoucherButton } from "@/components/admin/loyalty-controls";
+import { LoyaltyStamps } from "@/components/store/loyalty-stamps";
+import { getLoyaltyCard } from "@/lib/customers";
 import { db } from "@/lib/db";
+import { CONFIRMED_STATUSES } from "@/lib/loyalty";
 import { getSettings } from "@/lib/settings";
 import { buildOrderMessage, formatAddress, PAYMENT_LABELS } from "@/lib/order-message";
 import { ORDER_STATUS } from "@/lib/order-labels";
@@ -26,11 +30,28 @@ export default async function PedidoAdminPage(props: PageProps<"/admin/pedidos/[
   const [order, settings] = await Promise.all([
     db.order.findUnique({
       where: { id },
-      include: { items: true, movements: { orderBy: { createdAt: "desc" } } },
+      include: {
+        items: true,
+        movements: { orderBy: { createdAt: "desc" } },
+        reward: { select: { id: true } },
+      },
     }),
     getSettings(),
   ]);
   if (!order) notFound();
+
+  // O cliente por trás do pedido: o que já gastou e como está o cartão.
+  const customerId = order.customerId;
+  const [card, history] = customerId
+    ? await Promise.all([
+        getLoyaltyCard(customerId),
+        db.order.aggregate({
+          where: { customerId, status: { in: CONFIRMED_STATUSES } },
+          _sum: { totalCents: true },
+          _count: true,
+        }),
+      ])
+    : [null, null];
 
   const status = ORDER_STATUS[order.status];
   const customerMessage = `Olá, ${order.customerName.split(" ")[0]}! Falando da ${settings.storeName} sobre o seu pedido #${order.number}.`;
@@ -112,8 +133,13 @@ export default async function PedidoAdminPage(props: PageProps<"/admin/pedidos/[
             <div className="mt-4 flex items-end justify-between border-t border-white/8 pt-4">
               <span className="text-sm text-white/50">
                 Total
-                {order.totalCents !== order.subtotalCents && (
-                  <span className="ml-1.5 text-xs text-amber-300">ajustado</span>
+                {order.reward ? (
+                  <span className="ml-1.5 text-xs text-emerald-300">voucher fidelidade</span>
+                ) : (
+                  order.totalCents !==
+                    order.subtotalCents - order.discountCents + order.shippingCents && (
+                    <span className="ml-1.5 text-xs text-amber-300">ajustado</span>
+                  )
                 )}
               </span>
               <span className="text-2xl font-black text-white">{brl(order.totalCents)}</span>
@@ -146,7 +172,16 @@ export default async function PedidoAdminPage(props: PageProps<"/admin/pedidos/[
         <div className="space-y-6">
           <section className="surface p-5">
             <h2 className="mb-3 font-bold text-white">Cliente</h2>
-            <p className="text-sm text-white">{order.customerName}</p>
+            {customerId ? (
+              <Link
+                href={`/admin/clientes/${customerId}`}
+                className="text-sm font-semibold text-white hover:text-brand-200"
+              >
+                {order.customerName} →
+              </Link>
+            ) : (
+              <p className="text-sm text-white">{order.customerName}</p>
+            )}
             {order.customerPhone ? (
               <p className="mt-0.5 text-sm text-white/50">{formatPhone(order.customerPhone)}</p>
             ) : (
@@ -157,6 +192,12 @@ export default async function PedidoAdminPage(props: PageProps<"/admin/pedidos/[
             )}
             {order.customerEmail && (
               <p className="mt-0.5 text-sm text-white/50">{order.customerEmail}</p>
+            )}
+            {history && (
+              <p className="mt-2 text-xs text-white/45">
+                {history._count} {history._count === 1 ? "pedido confirmado" : "pedidos confirmados"}{" "}
+                · {brl(history._sum.totalCents ?? 0)} gastos
+              </p>
             )}
 
             <div className="mt-4 flex flex-wrap gap-2">
@@ -177,6 +218,53 @@ export default async function PedidoAdminPage(props: PageProps<"/admin/pedidos/[
               />
             </div>
           </section>
+
+          {card && customerId && (
+            <section className="surface p-5">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="inline-flex items-center gap-2 font-bold text-white">
+                  <Gift size={16} className="text-accent-300" /> Cartão fidelidade
+                </h2>
+                <span className="text-sm font-semibold text-accent-300">
+                  {Math.min(card.stamps, card.goal)}/{card.goal}
+                </span>
+              </div>
+              <LoyaltyStamps stamps={card.stamps} goal={card.goal} className="max-w-60" />
+
+              {order.reward ? (
+                <div className="mt-4 rounded-xl border border-emerald-400/25 bg-emerald-400/5 p-3.5">
+                  <p className="text-sm text-emerald-200">
+                    Este pedido foi pago com o voucher de 100% do cartão.
+                  </p>
+                  <div className="mt-3">
+                    <RemoveVoucherButton orderId={order.id} />
+                  </div>
+                </div>
+              ) : card.vouchers > 0 && order.status !== "CANCELED" ? (
+                <div className="mt-4 rounded-xl border border-emerald-400/25 bg-emerald-400/5 p-3.5">
+                  <p className="text-sm text-emerald-200">
+                    O cliente tem{" "}
+                    {card.vouchers > 1 ? `${card.vouchers} vouchers` : "1 voucher"} de 100%
+                    liberado. Usar zera o valor dos itens deste pedido.
+                  </p>
+                  <div className="mt-3">
+                    <ApplyVoucherButton orderId={order.id} />
+                  </div>
+                </div>
+              ) : card.ready ? (
+                <p className="mt-4 text-sm text-amber-200">
+                  Cartão completo.{" "}
+                  <Link href={`/admin/clientes/${customerId}`} className="underline">
+                    Liberar o voucher na ficha do cliente →
+                  </Link>
+                </p>
+              ) : (
+                <p className="mt-3 text-xs text-white/40">
+                  O selo deste pedido entra quando ele é confirmado.
+                </p>
+              )}
+            </section>
+          )}
 
           {(order.deliveryMethod === "PICKUP" || order.addressStreet) && (
             <section className="surface p-5">

@@ -15,6 +15,7 @@
     "db:generate": "prisma generate",
     "test:stock": "NODE_OPTIONS=--conditions=react-server tsx scripts/test-stock.ts",
     "test:combo": "NODE_OPTIONS=--conditions=react-server tsx scripts/test-combo.ts",
+    "test:loyalty": "NODE_OPTIONS=--conditions=react-server tsx scripts/test-loyalty.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

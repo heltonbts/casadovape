@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Bell,
+  BellRing,
   Boxes,
   ExternalLink,
   Image as ImageIcon,
@@ -16,17 +18,20 @@ import {
   ShoppingCart,
   Tags,
   Ticket,
+  Users,
   Wallet,
   X,
   Zap,
 } from "lucide-react";
 import { logoutAction } from "@/app/actions/admin/auth";
+import { useOrderAlerts, type AlertPermission } from "@/components/admin/order-alerts";
 import type { AdminSession } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/admin", label: "Visão geral", icon: LayoutDashboard, exact: true },
   { href: "/admin/pedidos", label: "Pedidos", icon: ShoppingCart },
+  { href: "/admin/clientes", label: "Clientes", icon: Users },
   { href: "/admin/financeiro", label: "Financeiro", icon: Wallet },
   { href: "/admin/produtos", label: "Produtos", icon: Package },
   { href: "/admin/listas", label: "Listas da loja", icon: LayoutList },
@@ -46,6 +51,7 @@ export function AdminShell({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const alerts = useOrderAlerts();
 
   const nav = (
     <nav className="flex flex-col gap-0.5">
@@ -65,6 +71,14 @@ export function AdminShell({
           >
             <Icon size={17} />
             {label}
+            {href === "/admin/pedidos" && !!alerts.pending && (
+              <span
+                className="ml-auto rounded-md bg-amber-400/20 px-1.5 text-xs font-semibold text-amber-200"
+                title="Pedidos aguardando"
+              >
+                {alerts.pending}
+              </span>
+            )}
           </Link>
         );
       })}
@@ -85,6 +99,7 @@ export function AdminShell({
         {nav}
 
         <div className="mt-auto space-y-1 border-t border-white/8 pt-4">
+          <AlertsButton permission={alerts.permission} onEnable={alerts.enable} />
           <Link
             href="/"
             target="_blank"
@@ -119,6 +134,21 @@ export function AdminShell({
             {open ? <X size={19} /> : <Menu size={19} />}
           </button>
           <span className="font-bold text-white">Painel</span>
+          <div className="ml-auto flex items-center gap-1">
+            <AlertsButton permission={alerts.permission} onEnable={alerts.enable} compact />
+            <Link
+              href="/admin/pedidos?status=PENDING"
+              aria-label={`${alerts.pending ?? 0} pedidos aguardando`}
+              className="relative grid size-10 place-items-center rounded-xl text-white/70 hover:bg-white/5"
+            >
+              <ShoppingCart size={19} />
+              {!!alerts.pending && (
+                <span className="absolute right-0.5 top-0.5 grid min-w-5 place-items-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-ink-950">
+                  {alerts.pending}
+                </span>
+              )}
+            </Link>
+          </div>
         </header>
 
         {open && (
@@ -138,5 +168,54 @@ export function AdminShell({
         <main className="min-w-0 flex-1 p-4 lg:p-8">{children}</main>
       </div>
     </div>
+  );
+}
+
+/**
+ * Liga os avisos de pedido novo. O clique é o gesto que o navegador exige
+ * para tocar som e pedir permissão de notificação.
+ */
+function AlertsButton({
+  permission,
+  onEnable,
+  compact = false,
+}: {
+  permission: AlertPermission;
+  onEnable: () => void;
+  compact?: boolean;
+}) {
+  const on = permission === "granted";
+  const label = on ? "Avisos de pedido ligados" : "Ligar avisos de pedido";
+
+  if (compact) {
+    return (
+      <button
+        type="button"
+        onClick={onEnable}
+        aria-label={label}
+        title={label}
+        className={cn(
+          "grid size-10 place-items-center rounded-xl hover:bg-white/5",
+          on ? "text-emerald-300" : "text-white/70",
+        )}
+      >
+        {on ? <BellRing size={19} /> : <Bell size={19} />}
+      </button>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={onEnable}
+      title={on ? "Clique para ouvir o som de teste" : undefined}
+      className={cn(
+        "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition hover:bg-white/5",
+        on ? "text-emerald-300" : "text-amber-200 hover:text-white",
+      )}
+    >
+      {on ? <BellRing size={17} /> : <Bell size={17} />}
+      {label}
+    </button>
   );
 }

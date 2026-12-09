@@ -94,6 +94,7 @@ export function buildCartMessage(
   storeName: string,
   orderNumber: number,
   customerName: string,
+  options: { useVoucher?: boolean } = {},
 ) {
   const total = items.reduce((sum, i) => sum + i.unitCents * i.quantity, 0);
 
@@ -111,6 +112,7 @@ export function buildCartMessage(
     "",
     `*Total: ${brl(total)}*`,
     "Entrega grátis em Aracati.",
+    ...(options.useVoucher ? ["", "*Quero usar meu voucher do cartão fidelidade neste pedido.*"] : []),
     "",
     `Nome: ${customerName}`,
   ].join("\n");

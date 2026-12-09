@@ -33,6 +33,7 @@ export function OrderRowActions({
         return;
       }
       toast.success(`Pedido #${orderNumber} ${done}`);
+      if (result.notice) toast(result.notice, { duration: 12000 });
       router.refresh();
     });
   }

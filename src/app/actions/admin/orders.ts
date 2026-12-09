@@ -2,27 +2,54 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
+import { getLoyaltyCard } from "@/lib/customers";
 import { db } from "@/lib/db";
+import { CONFIRMED_STATUSES } from "@/lib/loyalty";
 import { setOrderStatus } from "@/lib/stock";
+import { releaseOrderVoucher } from "@/lib/vouchers";
 import type { OrderStatus } from "@/generated/prisma/enums";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
+/**
+ * Muda o status e cuida do que pendura no cliente: cancelar devolve o voucher
+ * que pagava o pedido, e confirmar pode completar o cartão fidelidade — aí o
+ * painel avisa (`notice`) que há voucher para liberar.
+ */
 export async function updateOrderStatusAction(
   orderId: string,
   status: OrderStatus,
-): Promise<ActionResult> {
+): Promise<{ ok: true; notice?: string } | { ok: false; error: string }> {
   const admin = await requireAdmin();
+  const before = await db.order.findUnique({
+    where: { id: orderId },
+    select: { status: true, customerId: true, customerName: true },
+  });
   try {
     await setOrderStatus(orderId, status, admin.id);
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "Erro ao atualizar pedido" };
   }
+
+  if (status === "CANCELED") await releaseOrderVoucher(orderId);
+
+  let notice: string | undefined;
+  const nowConfirmed =
+    CONFIRMED_STATUSES.includes(status) && before && !CONFIRMED_STATUSES.includes(before.status);
+  if (nowConfirmed && before.customerId) {
+    const card = await getLoyaltyCard(before.customerId);
+    if (card.ready) {
+      notice = `O cartão de ${before.customerName.split(" ")[0]} completou ${card.goal} selos. Libere o voucher na ficha do cliente.`;
+    }
+  }
+
   revalidatePath("/admin/pedidos");
   revalidatePath(`/admin/pedidos/${orderId}`);
   revalidatePath("/admin");
   revalidatePath("/admin/estoque");
-  return { ok: true };
+  revalidatePath("/admin/clientes");
+  if (before?.customerId) revalidatePath(`/admin/clientes/${before.customerId}`);
+  return { ok: true, notice };
 }
 
 /**
@@ -64,6 +91,9 @@ export async function deleteOrderAction(orderId: string): Promise<ActionResult> 
 
   const order = await db.order.findUnique({ where: { id: orderId } });
   if (!order) return { ok: false, error: "Pedido não encontrado" };
+
+  // O voucher que pagava o pedido volta para o cliente.
+  await releaseOrderVoucher(orderId);
 
   // Devolve o estoque antes de apagar, senão o saldo fica errado para sempre.
   if (order.stockApplied) {

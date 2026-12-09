@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { AtSign, Mail, MapPin, MessageCircle } from "lucide-react";
+import { AtSign, Gift, Mail, MapPin, MessageCircle } from "lucide-react";
 import { whatsappLink } from "@/lib/utils";
 import type { Settings } from "@/lib/settings";
 
@@ -79,6 +79,12 @@ export function SiteFooter({
             Pix, dinheiro ou cartão na entrega. O pedido é confirmado pelo WhatsApp.
           </p>
           <p className="mt-3 text-sm text-accent-300">Frete grátis em Aracati · Garantia de 24h</p>
+          <Link
+            href="/fidelidade"
+            className="mt-3 inline-flex items-center gap-2 text-sm text-white/50 hover:text-white"
+          >
+            <Gift size={15} /> Cartão fidelidade: 10 pedidos, 1 grátis
+          </Link>
         </div>
       </div>
 

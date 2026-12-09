@@ -59,7 +59,7 @@ export default async function PedidosPage(props: PageProps<"/admin/pedidos">) {
           <thead>
             <tr>
               <Th>Pedido</Th>
-              <Th>Itens</Th>
+              <Th>Cliente</Th>
               <Th>Status</Th>
               <Th className="text-right">Total</Th>
               <Th className="text-right">Ações</Th>
@@ -80,11 +80,21 @@ export default async function PedidosPage(props: PageProps<"/admin/pedidos">) {
                     <span className="block text-xs text-white/35">{formatDate(order.createdAt)}</span>
                   </Td>
                   <Td>
-                    <span className="text-xs text-white/60">
-                      {order.items.reduce((sum, i) => sum + i.quantity, 0)} itens
-                    </span>
+                    {order.customerId ? (
+                      <Link
+                        href={`/admin/clientes/${order.customerId}`}
+                        className="block truncate text-sm text-white/80 hover:text-brand-200"
+                      >
+                        {order.customerName}
+                      </Link>
+                    ) : (
+                      <span className="block truncate text-sm text-white/80">
+                        {order.customerName}
+                      </span>
+                    )}
                     <span className="block text-xs text-white/35">
-                      {order.customerPhone ? formatPhone(order.customerPhone) : "cliente pelo WhatsApp"}
+                      {order.items.reduce((sum, i) => sum + i.quantity, 0)} itens ·{" "}
+                      {order.customerPhone ? formatPhone(order.customerPhone) : "sem WhatsApp"}
                     </span>
                   </Td>
                   <Td>

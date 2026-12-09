@@ -47,6 +47,24 @@ export function formatPhone(value: string) {
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 }
 
+/**
+ * WhatsApp como o banco guarda: só dígitos, DDD + número, sem o 55
+ * ("88999275994"). Aceita qualquer formatação e o +55 na frente. Devolve null
+ * quando o que sobra não é um número brasileiro de 10 ou 11 dígitos.
+ */
+export function normalizePhone(value: string) {
+  let d = onlyDigits(value);
+  if (d.length > 11 && d.startsWith("55")) d = d.slice(2);
+  return /^[1-9]{2}\d{8,9}$/.test(d) ? d : null;
+}
+
+/** Máscara do campo de WhatsApp: tira o +55 colado e formata o resto. */
+export function maskPhoneInput(value: string) {
+  let d = onlyDigits(value);
+  if (d.length > 11 && d.startsWith("55")) d = d.slice(2);
+  return formatPhone(d);
+}
+
 export function formatZip(value: string) {
   const d = onlyDigits(value).slice(0, 8);
   return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
@@ -106,6 +124,13 @@ export function storeDayEnd(day: string) {
   const start = storeDayStart(day);
   start.setUTCDate(start.getUTCDate() + 1);
   return start;
+}
+
+/** 0 => "hoje", 1 => "ontem", 12 => "há 12 dias". */
+export function daysAgoLabel(days: number) {
+  if (days <= 0) return "hoje";
+  if (days === 1) return "ontem";
+  return `há ${days} dias`;
 }
 
 /** "2026-09-10" => "10/09". Rótulo curto para eixos e listas por dia. */

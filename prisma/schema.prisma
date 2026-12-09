@@ -31,6 +31,7 @@ model AdminUser {
   updatedAt    DateTime  @updatedAt
 
   stockMovements StockMovement[]
+  rewards        LoyaltyReward[]
 }
 
 // ---------------------------------------------------------------- catálogo
@@ -245,13 +246,18 @@ model StockMovement {
 
 // ---------------------------------------------------------------- pedidos
 
+/// Quem compra pelo site. A chave é o WhatsApp que o cliente digita ao
+/// finalizar: é por ele que o histórico de compras e o cartão fidelidade se
+/// juntam, sem cadastro nem senha.
 model Customer {
   id        String  @id @default(cuid())
   name      String
+  /// Só dígitos, DDD + número, sem o 55: "88999275994".
   phone     String  @unique
   email     String?
 
   orders    Order[]
+  rewards   LoyaltyReward[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -313,12 +319,15 @@ model Order {
 
   items     OrderItem[]
   movements StockMovement[]
+  /// Voucher do cartão fidelidade usado para pagar este pedido.
+  reward    LoyaltyReward?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([status, createdAt])
   @@index([createdAt])
+  @@index([customerId])
 }
 
 model OrderItem {
@@ -341,6 +350,34 @@ model OrderItem {
   totalCents  Int
 
   @@index([orderId])
+}
+
+// -------------------------------------------------------------- fidelidade
+
+/// Voucher do cartão fidelidade. Cada pedido confirmado vale um selo, e os
+/// selos não são gravados: saem da contagem dos pedidos. O voucher é o que
+/// fica no banco, e só existe quando o dono o libera à mão no painel. O saldo
+/// do cartão é a conta entre os selos ganhos e os já trocados aqui.
+model LoyaltyReward {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  /// Selos trocados por este voucher. Gravado para a conta seguir certa
+  /// mesmo se a meta do cartão mudar depois.
+  stamps Int
+
+  /// Pedido em que o voucher foi usado. Os dois vazios = voucher disponível.
+  orderId    String?   @unique
+  order      Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  redeemedAt DateTime?
+
+  issuedById String?
+  issuedBy   AdminUser? @relation(fields: [issuedById], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+
+  @@index([customerId])
 }
 
 // ---------------------------------------------------------------- marketing

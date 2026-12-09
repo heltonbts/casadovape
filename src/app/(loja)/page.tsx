@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, ShieldCheck, Sparkles, Truck, Zap } from "lucide-react";
+import { ArrowRight, BadgeCheck, Gift, ShieldCheck, Sparkles, Truck, Zap } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { ProductCard } from "@/components/store/product-card";
 import { getAllProducts, getBanners, getCategories, type ProductCardData } from "@/lib/catalog";
 import { getHomeCollections } from "@/lib/collections";
+import { LOYALTY_GOAL } from "@/lib/loyalty";
 import { getSettings } from "@/lib/settings";
 
 export default async function HomePage() {
@@ -110,8 +111,8 @@ export default async function HomePage() {
         <ProductGrid products={products} priority={collections.length === 0} />
       </Section>
 
-      {/* ------------------------------------------------------------ frete */}
-      <section className="my-8">
+      {/* ----------------------------------------------- frete e fidelidade */}
+      <section className="my-8 grid gap-4 md:grid-cols-2">
         <div className="surface flex flex-col items-center gap-3 bg-gradient-to-r from-brand-600/20 to-accent-500/10 p-8 text-center">
           <Truck className="text-accent-300" />
           <h2 className="text-xl font-bold text-white">Frete grátis em Aracati</h2>
@@ -119,6 +120,20 @@ export default async function HomePage() {
             Sem valor mínimo. É só fechar o pedido pelo WhatsApp.
           </p>
         </div>
+        <Link
+          href="/fidelidade"
+          className="surface group flex flex-col items-center gap-3 bg-gradient-to-r from-accent-500/10 to-brand-600/20 p-8 text-center transition hover:border-accent-400/50"
+        >
+          <Gift className="text-accent-300" />
+          <h2 className="text-xl font-bold text-white">Cartão fidelidade</h2>
+          <p className="text-sm text-white/50">
+            Coloque seu WhatsApp ao finalizar: cada pedido vale um selo. Com {LOYALTY_GOAL}, você
+            ganha um voucher de 100%.
+          </p>
+          <span className="text-sm font-medium text-accent-300 group-hover:text-white">
+            Ver meu cartão →
+          </span>
+        </Link>
       </section>
     </div>
   );

@@ -36,6 +36,7 @@ export function OrderStatusControls({
         return;
       }
       toast.success(`Pedido marcado como "${ORDER_STATUS[status].label}"`);
+      if (result.notice) toast(result.notice, { duration: 12000 });
       router.refresh();
     });
   }
